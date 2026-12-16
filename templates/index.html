@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f19">
+  <title>ASIET Library Assistant</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-blue"></div>
+  <div class="ambient ambient-violet"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="ASIET Library Assistant home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M5.5 8.5c4.2-1.6 7.7-.8 10.5 1.4v15c-2.8-2.2-6.3-3-10.5-1.4v-15Zm21 0c-4.2-1.6-7.7-.8-10.5 1.4v15c2.8-2.2 6.3-3 10.5-1.4v-15Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 10v15" stroke="currentColor" stroke-width="1.8"/></svg>
+        </span>
+        <span class="brand-copy"><strong>ASIET</strong><span>LIBRARY ASSISTANT</span></span>
+      </a>
+      <div class="topbar-actions">
+        <div class="dataset-pill"><span class="status-dot"></span><span>{{ book_count }} recommendations · 12 departments</span></div>
+        <button class="clear-button" id="clear-chat" type="button" title="Clear conversation and results">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V3.8h4v1.7m3.3 0-.6 10.1H5.3L4.7 5.5m3.2 3v4.1m4.2-4.1v4.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Clear chat</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="eyebrow"><span class="sparkle">✦</span> YOUR CAMPUS BOOK GUIDE</div>
+        <h1>Discover your next<br><span>great read.</span></h1>
+        <p>Explore recommended books from across the ASIET departments.</p>
+        <div class="trust-note"><span class="trust-icon">✓</span> Answers are grounded in the department book lists</div>
+      </section>
+
+      {% if database_error %}
+      <div class="database-alert" role="alert">
+        <strong>Library database unavailable</strong>
+        <span>{{ database_error }}</span>
+      </div>
+      {% endif %}
+
+      <section class="workspace" aria-label="Library book assistant">
+        <section class="chat-panel panel">
+          <div class="panel-heading">
+            <div class="assistant-identity">
+              <span class="assistant-avatar"><span class="avatar-orbit"></span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5v2m0 13v2m8.5-8.5h-2m-13 0h-2m13.51-6.01-1.42 1.42M6.41 17.59l-1.42 1.42m14.02 0-1.42-1.42M6.41 6.41 4.99 4.99" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="12" r="4.25" stroke="currentColor" stroke-width="1.5"/></svg></span>
+              <div><h2>Library guide</h2><span class="assistant-online"><span></span>Ready to help</span></div>
+            </div>
+            <span class="secure-label"><span>✦</span> BOOK GUIDE</span>
+          </div>
+
+          <div class="messages" id="messages" aria-live="polite">
+            <div class="welcome-message">
+              <span class="welcome-time">JUST NOW</span>
+              <p>Hello! How can I help you explore the library today?</p>
+              <span class="welcome-caption">Ask about a title, author, subject, publisher, or department.</span>
+            </div>
+          </div>
+
+          <div class="suggestion-area">
+            <span class="suggestion-label">TRY ASKING</span>
+            <div class="suggestion-list" id="suggestions">
+              <button type="button" class="suggestion-chip">Find books by department</button>
+              <button type="button" class="suggestion-chip">Search by author</button>
+              <button type="button" class="suggestion-chip">Find books by subject</button>
+              <button type="button" class="suggestion-chip">Explore programming books</button>
+              <button type="button" class="suggestion-chip">Show all departments</button>
+            </div>
+          </div>
+
+          <form class="composer" id="chat-form">
+            <label class="sr-only" for="chat-input">Ask about books</label>
+            <input id="chat-input" type="search" autocomplete="off" placeholder="Ask anything about the library..." maxlength="300">
+            <button class="send-button" id="send-button" type="submit" aria-label="Send message">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 14-7-4.5 14-2.7-5.8L5 12Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m11.8 13.2 3.1-3.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </button>
+          </form>
+          <div class="composer-foot"><span>Enter to send</span><span>Recommended titles · Not live inventory</span></div>
+        </section>
+
+        <section class="results-panel panel" aria-label="Book recommendations">
+          <div class="results-heading">
+            <div>
+              <span class="eyebrow results-eyebrow">YOUR DISCOVERY</span>
+              <h2>Book recommendations</h2>
+            </div>
+            <span class="result-count" id="result-count" aria-live="polite">Start exploring</span>
+          </div>
+          <div class="filter-row">
+            <label class="filter-select">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 4.5h14M5.5 10h9m-6.5 5.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <select id="department-filter" aria-label="Filter by department">
+                <option value="">All departments</option>
+                {% for department in departments %}
+                <option value="{{ department }}">{{ department }}</option>
+                {% endfor %}
+              </select>
+              <span class="select-chevron">⌄</span>
+            </label>
+            <span class="live-search"><span></span> Live search</span>
+          </div>
+          <div class="results-list" id="results-list" aria-live="polite">
+            <div class="empty-state" id="empty-state">
+              <div class="empty-illustration"><span class="book-glow"></span><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M8 12.5c6.1-2.4 11.4-1.5 16 1.8v22c-4.6-3.3-9.9-4.2-16-1.8v-22Zm32 0c-6.1-2.4-11.4-1.5-16 1.8v22c4.6-3.3 9.9-4.2 16-1.8v-22Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 19h4m-4 5h4m12-5h4m-4 5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+              <h3>Your next discovery starts here</h3>
+              <p>Search a subject, author, or title to find recommendations from the ASIET book lists.</p>
+              <span class="empty-hint">Try “Python”, “Herbert Schildt”, or “CSE”</span>
+            </div>
+          </div>
+          <div class="source-note"><span class="source-icon">i</span> Recommendations from the supplied department lists. Stock and borrowing status are not provided.</div>
+        </section>
+      </section>
+    </main>
+    <footer><span>ASIET LIBRARY ASSISTANT</span><span>Made for curious minds <b>✦</b></span></footer>
+  </div>
+</body>
+</html>
